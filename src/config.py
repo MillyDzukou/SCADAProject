@@ -26,6 +26,10 @@ WELLS = [
         "initial_casing_pressure_kpa": 4800,
         "initial_temperature_c": 65,
         "initial_choke_position_pct": 60,
+        "downstream_pressure_kpa": 2500,  # Illustrtive simulation parameters
+        "reference_gas_rate_m3_h": 5000,
+        "reference_oil_rate_m3_h": 2.0,
+        "reference_water_rate_m3_h": 0.8,
     },
     {
         "equipment_id": "WELL-002",
@@ -34,6 +38,10 @@ WELLS = [
         "initial_casing_pressure_kpa": 4500,
         "initial_temperature_c": 62,
         "initial_choke_position_pct": 55,
+        "downstream_pressure_kpa": 2200,
+        "reference_gas_rate_m3_h": 4600,
+        "reference_oil_rate_m3_h": 1.8,
+        "reference_water_rate_m3_h": 0.6,
     },
     {
         "equipment_id": "WELL-003",
@@ -42,6 +50,10 @@ WELLS = [
         "initial_casing_pressure_kpa": 5000,
         "initial_temperature_c": 68,
         "initial_choke_position_pct": 65,
+        "downstream_pressure_kpa": 2700,
+        "reference_gas_rate_m3_h": 5200,
+        "reference_oil_rate_m3_h": 1.9,
+        "reference_water_rate_m3_h": 0.3,
     },
 ]
 

@@ -9,6 +9,7 @@ from config import (
     validate_config
 )
 
+from physics import calculate_well_rates
 
 def generate_baseline_data():
     """ Generate baseline SCADA readings for all configured equipment"""
@@ -52,6 +53,11 @@ def generate_baseline_data():
                 0,
                 100,
             )
+            rates = calculate_well_rates(
+                well=well,
+                tubing_pressure_kpa=tubing_pressure,
+                choke_position_pct= choke_position
+            )
 
             records.append({
                 "timestamp": timestamp,
@@ -61,9 +67,15 @@ def generate_baseline_data():
                 "casing_pressure_kpa": round(casing_pressure, 2),
                 "temperature_c": round(temperature, 2),
                 "choke_position_pct": round(choke_position,2),
-                "gas_flow_rate_m3_h": np.nan,
-                "oil_flow_rate_m3_h": np.nan,
-                "water_flow_rate_m3_h": np.nan,
+                "gas_flow_rate_m3_h": round(
+                    rates["gas_flow_rate_m3_h"], 2
+                    ),
+                "oil_flow_rate_m3_h": round(
+                    rates["oil_flow_rate_m3_h"], 3
+                ),
+                "water_flow_rate_m3_h": round(
+                    rates["water_flow_rate_m3_h"], 3
+                ),
                 "suction_pressure_kpa": np.nan,
                 "discharge_pressure_kpa": np.nan,
             })
