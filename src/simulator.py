@@ -144,7 +144,7 @@ def generate_baseline_data():
                 ], 
                 "capacity_exceeded": state["capacity_exceeded"],
             })
-
+    df = pd.DataFrame(records)
     # =====================================================
     # 3. Assemble and sort the dataset
     # =====================================================

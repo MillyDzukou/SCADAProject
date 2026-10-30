@@ -237,6 +237,7 @@ def validate_scada_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
     checked_df["data_quality_status"] = "valid"
+
     if not issues_df.empty:
         error_rows = set(
             issues_df.loc[
@@ -253,12 +254,13 @@ def validate_scada_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             checked_df.index.isin(warning_rows),
             "data_quality_status",
         ] = "warning"
+
         checked_df.loc[
             checked_df.index.isin(error_rows),
             "data_quality_status",
         ] = "invalid"
 
-        return checked_df, issues_df
+    return checked_df, issues_df
 
 
 
