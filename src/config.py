@@ -26,7 +26,7 @@ WELLS = [
         "initial_casing_pressure_kpa": 4800,
         "initial_temperature_c": 65,
         "initial_choke_position_pct": 60,
-        "downstream_pressure_kpa": 2500,  # Illustrtive simulation parameters
+        "downstream_pressure_kpa": 2500,  # Illustrative simulation parameters
         "reference_gas_rate_m3_h": 5000,
         "reference_oil_rate_m3_h": 2.0,
         "reference_water_rate_m3_h": 0.8,
@@ -126,6 +126,29 @@ TAG_DEFINITIONS = {
         "description": "Compressor discharge pressure",
     },
 }
+
+
+OPERATING_EVENTS = [
+    {
+        "event_id": "EVT-001",
+        "event_type": "choke_change",
+        "equipment_id": "WELL-001",
+        "timestamp": "2026-10-03 12:00:00+00:00",
+        "new_choke_position_pct": 40,
+        "description": "Well choke opening reduced from its normal setting.",
+    },
+    {
+        "event_id": "EVT-002",
+        "event_type": "sensor_fault",
+        "equipment_id": "WELL-002",
+        "tag": "tubing_pressure_kpa",
+        "start_timestamp": "2026-10-05 08:00:00+00:00",
+        "duration_minutes": 60,
+        "fault_type": "stuck_value",
+        "description": "Tubing pressure sensor becomes stuck at one value.",
+    },
+]
+
 
 # =====================================================
 # 4. Derived simulation values

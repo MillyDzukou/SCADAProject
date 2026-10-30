@@ -1,15 +1,16 @@
 import numpy as np
 import pandas as pd
 
-from config import (
+from src.config import (
     SIMULATION_CONFIG,
     WELLS,
     COMPRESSORS,
+    OPERATING_EVENTS,
     get_timestamps,
     validate_config
 )
 
-from physics import calculate_well_rates
+from src.physics import calculate_well_rates, calculate_compressor_state
 
 def generate_baseline_data():
     """ Generate baseline SCADA readings for all configured equipment"""
@@ -53,6 +54,17 @@ def generate_baseline_data():
                 0,
                 100,
             )
+            for event in OPERATING_EVENTS:
+                if (
+                    event["event_type"] == "choke_change"
+                    and event["equipment_id"] == well['equipment_id']
+                    and timestamp >= pd.Timestamp(event["timestamp"])
+                ):
+                    choke_position = np.clip(
+                        event["new_choke_position_pct"] + rng.normal(0, 0.2),
+                        0,
+                        100,
+                    )
             rates = calculate_well_rates(
                 well=well,
                 tubing_pressure_kpa=tubing_pressure,
@@ -84,17 +96,30 @@ def generate_baseline_data():
     # =====================================================
     # 2. Generate baseline readings for each compressor
     # =====================================================
-
+    df = pd.DataFrame(records)
     for compressor in COMPRESSORS:
         for timestamp in timestamps:
+            # Select the well readings for this timestamp
+            wells_rows = df[
+                (df["timestamp"] == timestamp)
+                & (df["equipment_type"] == "well")
+            ]
+
+            # Aggregate the gas flow from all connected wells.
+            gas_rates = wells_rows["gas_flow_rate_m3_h"].tolist()
+
+            state = calculate_compressor_state(
+                compressor= compressor,
+                gas_flow_rates_m3_h = gas_rates,
+            )
+
+            # Add small sensor noise to simulated pressure readings
             suction_pressure = (
-                compressor["initial_suction_pressure_kpa"]
-                + rng.normal(0, 15)
+                state["suction_pressure_kpa"] + rng.normal(0, 15)
             )
 
             discharge_pressure = (
-                compressor["initial_discharge_pressure_kpa"]
-                + rng.normal(0, 20)
+                state["discharge_pressure_kpa"] + rng.normal(0, 20)
             )
 
             records.append({
@@ -105,18 +130,48 @@ def generate_baseline_data():
                 "casing_pressure_kpa": np.nan,
                 "temperature_c": np.nan,
                 "choke_position_pct": np.nan,
-                "gas_flow_rate_m3_h": np.nan,
+                "gas_flow_rate_m3_h": state["gas_flow_rate_m3_h"],
                 "oil_flow_rate_m3_h": np.nan,
                 "water_flow_rate_m3_h": np.nan,
                 "suction_pressure_kpa": round(suction_pressure, 2),
                 "discharge_pressure_kpa": round(discharge_pressure, 2),
+                "total_inlet_gas_flow_m3_h": state[
+                    "total_inlet_gas_flow_m3_h"
+                ],
+                "excess_gas_flow_m3_h": state["excess_gas_flow_m3_h"],
+                "capacity_utilization_pct": state[
+                    "capacity_utilization_pct"
+                ], 
+                "capacity_exceeded": state["capacity_exceeded"],
             })
 
     # =====================================================
     # 3. Assemble and sort the dataset
     # =====================================================
 
-    df = pd.DataFrame(records)
+    
+    # inject scheduled sensor faluts into the recorded measurements
+    for event in OPERATING_EVENTS:
+        if event["event_type"] != "sensor_fault":
+            continue
+
+        start = pd.Timestamp(event["start_timestamp"])
+        end = start + pd.Timedelta(
+            minutes = event["duration_minutes"]
+        )
+
+        mask = (
+            (df["equipment_id"] == event["equipment_id"])
+            & (df["timestamp"] >= start)
+            & (df["timestamp"] < end)
+        )
+
+        if event["fault_type"] == "stuck_value" and mask.any():
+            tag = event["tag"]
+
+            # hold the first affected measurement constant.
+            stuck_value = df.loc[mask, tag].iloc[0]
+            df.loc[mask, tag] = stuck_value
 
     df = df.sort_values(
         ["timestamp", "equipment_id"]
@@ -139,3 +194,21 @@ if __name__ == "__main__":
     # Export the simulated baseline dataset
     df.to_csv("baseline_scada_data.csv", index=False)
     print("\nSaved baseline_scada_data.csv")
+
+    # print(
+    #     df.loc[
+    #         (df["equipment_id"] == "WELL-001")
+    #         & (df["timestamp"] >= "2026-10-03 11:45:00+00:00")
+    #         & (df["timestamp"] <= "2026-10-03 12:30:00+00:00"),
+    #         ["timestamp", "choke_position_pct", "gas_flow_rate_m3_h"],
+    #     ].to_string(index=False)
+    # )
+
+    # print(
+    #     df.loc[
+    #         (df["equipment_id"] == "WELL-002")
+    #         & (df["timestamp"] >= "2026-10-05 08:00:00+00:00")
+    #         & (df["timestamp"] < "2026-10-05 09:00:00+00:00"),
+    #         ["timestamp", "tubing_pressure_kpa"],
+    #     ].to_string(index=False)
+    # )
