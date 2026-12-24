@@ -1,7 +1,3 @@
-# How to run the test
-
-python -m test pytest -q
-
 # SCADA Pipeline Monitoring and Data Quality Simulation
 
 ## 1. Project Overview
